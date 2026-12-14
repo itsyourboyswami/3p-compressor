@@ -26,6 +26,12 @@
 #endif
 #include <vector>
 #include <unordered_map>
+// MSVC: compiler intrinsics must be declared at global scope (the includes further down sit inside namespaces
+// and are no-ops once these have run). Without this, __cpuid / __cpuidex are hidden inside a namespace.
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#include <immintrin.h>
+#endif
 
 namespace p3turbo {
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64;

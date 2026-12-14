@@ -9,9 +9,9 @@ jobs:
   linux:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
-        run: linux/build.sh
+        run: sh linux/build.sh
       - name: Package
         run: |
           V=${GITHUB_REF_NAME}
@@ -20,13 +20,14 @@ jobs:
           cp linux/dist/p3cli linux/dist/libp3.a linux/dist/libp3.so.1 linux/dist/p3.h $P/
           cp linux/install.sh linux/uninstall.sh linux/README.md LICENSE $P/
           mkdir -p $P/dist && mv $P/p3cli $P/libp3.a $P/libp3.so.1 $P/p3.h $P/dist/
+          chmod +x $P/install.sh $P/uninstall.sh $P/dist/p3cli
           tar czf $P.tar.gz $P
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: '*.tar.gz' }
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Build (static, MSVC)
         shell: cmd

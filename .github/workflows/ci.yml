@@ -7,9 +7,9 @@ jobs:
   linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build (Linux)
-        run: linux/build.sh
+        run: sh linux/build.sh
       - name: Round-trip check
         run: |
           head -c 3000000 /dev/urandom > r.bin; seq 1 400000 > t.txt
@@ -22,7 +22,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: ilammy/msvc-dev-cmd@v1
       - name: Build (MSVC)
         shell: cmd

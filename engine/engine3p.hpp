@@ -132,6 +132,12 @@
 
 #include "turbo3p.hpp"
 #include "lpc3p.hpp"     // v18.48: fast LPC audio frames for Balanced WAV
+// MSVC: compiler intrinsics must be declared at global scope (the includes further down sit inside namespaces
+// and are no-ops once these have run). Without this, __cpuid / __cpuidex are hidden inside a namespace.
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#include <immintrin.h>
+#endif
 namespace p3 {
 namespace fs = std::filesystem;
 typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64;
