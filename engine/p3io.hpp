@@ -42,7 +42,7 @@ inline p3::Result run(bool compress, const fs::path& input, const fs::path& outp
         std::error_code eq; const bool same = abs1 == abs2 || (fs::exists(wantFile, eq) && fs::equivalent(r.outPath, wantFile, eq));
         if (!same) {
             fs::remove(wantFile, ec);               // rename() cannot overwrite on Windows
-            fs::rename(r.outPath, wantFile, ec);
+            p3::detail::rename_retry(r.outPath, wantFile, ec);
             if (ec) { r.status = p3::Status::IoError; r.message = "finished, but could not rename the result to the requested name: " + p3::detail::to_utf8(wantFile); }
             else r.outPath = wantFile;
         }

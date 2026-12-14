@@ -1,5 +1,10 @@
 # Changelog
 
+## 18.48.1
+- Fix: on Windows, compressing or restoring could fail at the very end with "cannot finalize the output file" when
+  an antivirus scanner, search indexing or OneDrive / Dropbox briefly opened the new file. 3P now waits and retries
+  the final rename for up to about 3 seconds. Output files are unchanged (still format 7).
+
 ## 18.48.0
 - WAV audio (16-bit, mono or stereo): new lossless LPC codec in Fast, Balanced and Max. Smaller than FLAC -8 and
   restores at roughly 150 MB/s (Fast mode used to restore WAV at about 20 MB/s). It is used only where it is smaller.

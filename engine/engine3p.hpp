@@ -147,7 +147,7 @@ constexpr int kVersionMajor = 18;
 constexpr int kVersionMinor = 41;
 constexpr int kVersionPatch = 0;
 // Version of this engine, shown by the CLI, GUI and library.
-inline const char* version_string() { return "18.48.0"; }
+inline const char* version_string() { return "18.48.1"; }
 // ---- .3p format 2 (v18.40): every file starts with a 14-byte versioned header (see FORMAT.md)
 //   0  6  signature 89 33 50 0D 0A 1A  ("\x893P\r\n\x1a": catches text-mode / line-ending damage)
 //   6  1  format major (2)   - readers refuse a higher major
@@ -5209,6 +5209,27 @@ inline Hint make_hint(const Header& h, u64 segStart, size_t L, int audioCode) {
 }
 // Delete a file, ignoring errors.
 inline void remove_quiet(const fs::path& p) { std::error_code ec; fs::remove(p, ec); }
+// v18.48.1: rename a finished temporary file to its final name, retrying for up to ~3 s while another program holds
+// it open. On Windows, antivirus scanners (Defender), search indexing and OneDrive / Dropbox often open a file for a
+// moment right after it is written, and the rename then fails with "access denied" or "being used by another
+// process". Other errors (missing folder, bad name) are not retried.
+inline void rename_retry(const fs::path& from, const fs::path& to, std::error_code& ec) {
+    for (int attempt = 0; ; attempt++) {
+        ec.clear();
+        fs::rename(from, to, ec);
+        if (!ec) return;
+        const int v = ec.value();
+        const bool busy = ec == std::errc::permission_denied || ec == std::errc::device_or_resource_busy ||
+                          ec == std::errc::text_file_busy
+#ifdef _WIN32
+                          || v == 5 /*ERROR_ACCESS_DENIED*/ || v == 32 /*ERROR_SHARING_VIOLATION*/ || v == 33 /*ERROR_LOCK_VIOLATION*/
+#endif
+                          ;
+        (void)v;
+        if (!busy || attempt >= 30) return;
+        std::this_thread::sleep_for(std::chrono::milliseconds(attempt < 10 ? 50 : 120));
+    }
+}
 struct TmpGuard { fs::path p; ~TmpGuard() { if (!p.empty()) { std::error_code ec; fs::remove(p, ec); } } };
 // A failed Result with a message.
 inline Result fail(Status s, const std::string& m) { Result r; r.status = s; r.message = m; return r; }
@@ -5892,7 +5913,7 @@ inline Result compress_turbo(const fs::path& src, const Options& opt, const Prog
                 Result rr = turbo_stream_restore(file_reader(vf.f), [](const u8*, size_t) { return true; }, v, ProgressFn());
                 if (rr.status != Status::Ok || rr.outSize != n) { remove_quiet(tmp); return fail(Status::Corrupt, "verification failed: " + rr.message); }
             }
-            fs::rename(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the output file: " + ec.message()); }
+            rename_retry(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the output file: " + ec.message()); }
             Result r; r.inSize = n; r.outSize = outBytes; r.outPath = finalPath; r.storedName = name; return r;
         }
         if (opt.turbo >= 2 && opt.dedup && n >= ((u64)2 << 20) && n <= turbo_long_cap(opt)) {
@@ -5960,7 +5981,7 @@ inline Result compress_turbo(const fs::path& src, const Options& opt, const Prog
             Options v = opt; v.verify = false; Result rr = restore_turbo_to(tmp, v, nullptr, ck);
             if (rr.status != Status::Ok) { remove_quiet(tmp); return fail(Status::Corrupt, "verification failed: " + rr.message); }
         }
-        fs::rename(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the output file: " + ec.message()); }
+        rename_retry(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the output file: " + ec.message()); }
         Result r; r.inSize = n; r.outSize = outBytes; r.outPath = finalPath; r.storedName = name; return r;
     } catch (const Failure& f) { if (!tmp.empty()) detail::remove_quiet(tmp); return fail(f.status, f.msg); }
     catch (const std::bad_alloc&) { if (!tmp.empty()) detail::remove_quiet(tmp); return fail(Status::OutOfMemory, "Turbo: out of memory"); }
@@ -5994,7 +6015,7 @@ inline Result restore_turbo(const fs::path& src, const Options& opt, const Progr
                 if (r.status == Status::Ok && std::fflush(o.f) != 0) r = fail(Status::DiskFull, "cannot write the restored file");
                 o.close();
                 if (r.status != Status::Ok) { remove_quiet(tmp); return r; }
-                fs::rename(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the restored file: " + ec.message()); }
+                rename_retry(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the restored file: " + ec.message()); }
                 r.inSize = fsz; r.outPath = finalPath; r.storedName = nm; return r;
             }
             p += kOuterLen;
@@ -6014,7 +6035,7 @@ inline Result restore_turbo(const fs::path& src, const Options& opt, const Progr
           try { r = restore_turbo_body(f, fsz, bodyOff, oflags, ck, opt, o, progress); } catch (...) { std::fclose(o); throw; }
           if (std::fclose(o) != 0 && r.status == Status::Ok) r = fail(Status::DiskFull, "cannot write the restored file"); }
         if (r.status != Status::Ok) { remove_quiet(tmp); return r; }
-        fs::rename(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the restored file: " + ec.message()); }
+        rename_retry(tmp, finalPath, ec); if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot rename the restored file: " + ec.message()); }
         r.inSize = fsz; r.outPath = finalPath; r.storedName = name; return r;
     } catch (const p3turbo::Error& x) { if (!tmp.empty()) detail::remove_quiet(tmp); return fail(Status::Corrupt, std::string("file is damaged: ") + x.what()); }
     catch (const Failure& x) { if (!tmp.empty()) detail::remove_quiet(tmp); return fail(x.status, x.msg); }
@@ -6492,7 +6513,7 @@ inline Result compress_file_impl(const fs::path& src, const Options& opt, const 
         }
         if (std::fflush(out.f) != 0) { out.close(); remove_quiet(tmp); return fail(Status::DiskFull, "write failed (disk full?)"); }
         out.close();
-        fs::rename(tmp, finalPath, ec);
+        rename_retry(tmp, finalPath, ec);
         if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot finalize the output file: " + ec.message()); }
         Result r; r.inSize = n; r.outSize = written; r.outPath = finalPath; r.storedName = h.name;
         if (progress) progress(1.0, written);
@@ -6516,7 +6537,7 @@ inline Result restore_jpeg(const fs::path& src, u64 fileSize, const Header& h, c
         File out; if (!out.open(tmp, "wb")) return fail(Status::IoError, "cannot create the output file (folder not writable?)");
         if (std::fwrite(file.data(), 1, file.size(), out.f) != file.size() || std::fflush(out.f) != 0) { out.close(); remove_quiet(tmp); return fail(Status::DiskFull, "write failed (disk full?)"); }
         out.close();
-        std::error_code ec; fs::rename(tmp, finalPath, ec);
+        std::error_code ec; rename_retry(tmp, finalPath, ec);
         if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot finalize the output file: " + ec.message()); }
         if (progress) progress(1.0, h.total);
         Result r; r.inSize = fileSize; r.outSize = h.total; r.outPath = finalPath; r.storedName = h.name; return r;
@@ -6546,7 +6567,7 @@ inline Result restore_generated(const fs::path& src, u64 fileSize, const Header&
         if (std::fflush(out.f) != 0) throw Failure{Status::DiskFull, "write failed (disk full?)"};
         out.close();
         if (crc != h.fileCrc) { remove_quiet(tmp); return fail(Status::Corrupt, "file is damaged: checksum does not match"); }
-        std::error_code ec; fs::rename(tmp, finalPath, ec);
+        std::error_code ec; rename_retry(tmp, finalPath, ec);
         if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot finalize the output file: " + ec.message()); }
         Result r; r.inSize = fileSize; r.outSize = h.total; r.outPath = finalPath; r.storedName = h.name; return r;
     } catch (const Failure& f) { if (!tmp.empty()) remove_quiet(tmp); return fail(f.status, f.msg);
@@ -6572,7 +6593,7 @@ inline Result compress_file(const fs::path& src, const Options& optIn, const Pro
             Options o2 = opt; o2.fast = true; o2.outDir = dir;
             Result r2 = compress_file(src, o2, ProgressFn());
             if (r2.status == Status::Ok && r2.outSize < r.outSize) {
-                fs::remove(r.outPath, ec); fs::rename(r2.outPath, r.outPath, ec);
+                fs::remove(r.outPath, ec); rename_retry(r2.outPath, r.outPath, ec);
                 if (!ec) r.outSize = r2.outSize;
             }
             fs::remove_all(dir, ec);
@@ -6585,7 +6606,7 @@ inline Result compress_file(const fs::path& src, const Options& optIn, const Pro
     Options o2 = opt; o2.noDeflate = true; o2.outDir = dir;
     Result r2 = compress_file_impl(src, o2, ProgressFn());
     if (r2.status == Status::Ok && r2.outSize < r.outSize) {
-        fs::remove(r.outPath, ec); fs::rename(r2.outPath, r.outPath, ec);
+        fs::remove(r.outPath, ec); rename_retry(r2.outPath, r.outPath, ec);
         if (!ec) { r.outSize = r2.outSize; }
     }
     fs::remove_all(dir, ec);
@@ -6797,7 +6818,7 @@ inline Result restore_file(const fs::path& src, const Options& opt, const Progre
             remove_quiet(tmp); tmp = tmp2;
         }
         // Everything checked: the temporary file becomes the restored file.
-        fs::rename(tmp, finalPath, ec);
+        rename_retry(tmp, finalPath, ec);
         if (ec) { remove_quiet(tmp); return fail(Status::IoError, "cannot finalize the output file: " + ec.message()); }
         Result r; r.inSize = fileSize; r.outSize = h.total; r.outPath = finalPath; r.storedName = h.name;
         if (progress) progress(1.0, h.total);

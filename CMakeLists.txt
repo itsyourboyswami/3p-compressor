@@ -6,7 +6,7 @@
 #
 # Windows also builds KCP-Studio.exe (desktop app) and 3P-Shell.exe (Explorer right-click menu).
 cmake_minimum_required(VERSION 3.16)
-project(3PCompressor VERSION 18.48.0 LANGUAGES C CXX)
+project(3PCompressor VERSION 18.48.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -3,8 +3,8 @@
 1 ICON "3p.ico"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 18,48,0,0
- PRODUCTVERSION 18,48,0,0
+ FILEVERSION 18,48,1,0
+ PRODUCTVERSION 18,48,1,0
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
 BEGIN
@@ -15,9 +15,9 @@ BEGIN
       VALUE "CompanyName", "3P Files"
       VALUE "LegalCopyright", "Copyright (c) 2025-2026 Pankaj KC. All rights reserved."
       VALUE "FileDescription", "3P Compressor - Explorer integration"
-      VALUE "FileVersion", "18.48.0"
+      VALUE "FileVersion", "18.48.1"
       VALUE "ProductName", "3P Compressor"
-      VALUE "ProductVersion", "18.48.0"
+      VALUE "ProductVersion", "18.48.1"
       VALUE "OriginalFilename", "3P-Shell.exe"
     END
   END

@@ -142,7 +142,7 @@ static bool close_sink(NativeSink& s) {
     if (!s.own) return std::fflush(s.f) == 0;
     bool ok = std::fflush(s.f) == 0; ok = std::fclose(s.f) == 0 && ok; s.f = nullptr; s.own = false;
     std::error_code ec; if (!ok) { fs::remove(s.tmp, ec); return false; }
-    fs::remove(s.final, ec); fs::rename(s.tmp, s.final, ec); if (ec) { fs::remove(s.tmp, ec); return false; }
+    fs::remove(s.final, ec); p3::detail::rename_retry(s.tmp, s.final, ec); if (ec) { fs::remove(s.tmp, ec); return false; }
     return true;
 }
 
