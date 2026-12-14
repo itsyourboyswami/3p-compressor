@@ -127,7 +127,7 @@ inline Result turbo_stream_compress_body(const StreamRead& rd, const StreamWrite
     if (name.empty() || name.size() > kMaxName) return fail(Status::IoError, "stored name is empty or too long");
     // windows are whole 16 MiB segments, and copies never cross a segment border, so the output does not depend on the
     // thread count (only a memory limit below ~64 MB, which forces windows under 16 chunks, changes it)
-    constexpr size_t kSeg = 16; const int histLog = stream_history_log(opt); const u64 H = histLog ? ((u64)1 << histLog) : 0;
+    static constexpr size_t kSeg = 16; const int histLog = stream_history_log(opt); const u64 H = histLog ? ((u64)1 << histLog) : 0;
     const size_t WC0 = stream_window_chunks(opt, histLog, false);
     const size_t C = p3turbo::kChunk, WC = WC0 >= kSeg ? WC0 / kSeg * kSeg : WC0, W = WC * C; const u64 SEG = (u64)kSeg * C;
     if (opt.memoryBudget && opt.memoryBudget < stream_compress_bytes(histLog, WC0)) return fail(Status::LimitExceeded, "Turbo needs at least " + std::to_string(stream_compress_bytes(histLog, WC0) >> 20) + " MB with these threads; the memory limit is " + std::to_string(opt.memoryBudget >> 20) + " MB");

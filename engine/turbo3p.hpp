@@ -179,7 +179,7 @@ static size_t huf_cost(const u32 cnt[256], size_t n) {
 // block splitting: large streams may be cut into fixed-size blocks, each with its own Huffman table (kind 4).
 // Histograms are counted once per 32 KB unit and merged for the 64 KB / 128 KB / whole-stream candidates.
 static void enc_stream(const u8* d, size_t n, std::vector<u8>& o) {
-    constexpr size_t U = (size_t)32 << 10;
+    static constexpr size_t U = (size_t)32 << 10;
     if (n >= 4 * U) {
         size_t nu = (n + U - 1) / U;
         static thread_local std::vector<std::array<u32, 256>> H; H.assign(nu, std::array<u32, 256>{});
@@ -279,7 +279,7 @@ constexpr size_t kLazyMax = P3T_LAZYMAX, kInsStep = P3T_INSSTEP;
 template <int LV>
 // Greedy / lazy LZ parse of one chunk for Turbo level LV (1 = fastest, 2 = default).
 static void enc_chunk_t(const u8* src, size_t n, std::vector<u8>& /*out: unused, the tokens go to S*/, Scratch& S, size_t& anchorOut) {
-    constexpr int HB = LV >= 2 ? kHashBits + 1 : kHashBits, WAYS = LV >= 2 ? 2 : 1;
+    static constexpr int HB = LV >= 2 ? kHashBits + 1 : kHashBits, WAYS = LV >= 2 ? 2 : 1;
     S.table.assign(((size_t)1 << HB) * WAYS, 0);
     S.lits.clear(); S.toks.clear(); S.lo.clear(); S.mid.clear(); S.hi.clear(); S.extra.clear();
     S.lits.reserve(n); S.toks.reserve(n / 4 + 16);
@@ -343,7 +343,7 @@ static void enc_chunk_t(const u8* src, size_t n, std::vector<u8>& /*out: unused,
 #define P3T_DEPTH_LO 4
 #endif
 static void enc_chunk_chain(const u8* src, size_t n, Scratch& S, size_t& anchorOut, int HB = P3T_CHB) {
-    constexpr size_t kNice = 128;
+    static constexpr size_t kNice = 128;
     S.table.assign((size_t)1 << HB, 0);
     static thread_local std::vector<u32> prv; prv.assign(n + 1, 0);
     S.lits.clear(); S.toks.clear(); S.lo.clear(); S.mid.clear(); S.hi.clear(); S.extra.clear();
@@ -474,7 +474,7 @@ struct ScratchV2 { std::vector<u32> head, prv; std::vector<u8> lits, llc, mlc, o
 #define P3T_V2DEPTH 8      // v18.38: statistics/guard pass only needs a shallow search (measured: faster and slightly smaller)
 #endif
 static void enc_chunk_v2(const u8* src, size_t n, std::vector<u8>& out, ScratchV2& S) {
-    constexpr int HB = 20; constexpr size_t kNice = 160;
+    static constexpr int HB = 20; static constexpr size_t kNice = 160;
     S.head.assign((size_t)1 << HB, 0); S.prv.assign(n + 1, 0);
     S.lits.clear(); S.llc.clear(); S.mlc.clear(); S.ofc.clear(); S.ofa.clear(); S.xb.clear(); S.lits.reserve(n);
     BitW bw(S.xb);
@@ -565,7 +565,7 @@ static void v2_prices_from(const ScratchV2& S, V2Prices& P) {
 #define P3T_OPTDEPTH 24
 #endif
 static void enc_chunk_v2opt(const u8* src, size_t n, std::vector<u8>& out, ScratchV2& S, const V2Prices& PR) {
-    constexpr size_t kSuff = P3T_SUFF; constexpr size_t W = P3T_OPTW;
+    static constexpr size_t kSuff = P3T_SUFF; static constexpr size_t W = P3T_OPTW;
     // v18.38: S.head / S.prv already hold complete chains from the statistics pass (same 20-bit hash), so no rebuild
     S.lits.clear(); S.llc.clear(); S.mlc.clear(); S.ofc.clear(); S.ofa.clear(); S.xb.clear(); S.lits.reserve(n);
     BitW bw(S.xb);
