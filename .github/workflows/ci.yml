@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (Linux)
+        run: linux/build.sh
+      - name: Round-trip check
+        run: |
+          head -c 3000000 /dev/urandom > r.bin; seq 1 400000 > t.txt
+          for m in -z1 -z -f -z0; do for f in r.bin t.txt; do
+            linux/dist/p3cli c $f o.3p $m -q && linux/dist/p3cli x o.3p out/ -q && cmp $f out/$f && rm -rf out o.3p; done; done
+      - name: libp3 example
+        run: |
+          cc examples/hello_p3.c -Iinclude linux/dist/libp3.a -lstdc++ -lpthread -lm -o hello_p3
+          ./hello_p3
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build (MSVC)
+        shell: cmd
+        run: |
+          cmake -S . -B build -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build

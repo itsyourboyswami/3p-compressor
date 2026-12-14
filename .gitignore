@@ -1,0 +1,28 @@
+# build outputs
+build/
+dist/
+bin/
+obj/
+*.o
+*.obj
+*.res
+*.exe
+*.dll
+*.dll.a
+*.a
+*.so
+*.so.*
+*.dylib
+*.pdb
+*.ilk
+crash-*
+timeout-*
+oom-*
+# scratch, editors, OS
+*.tmp
+__pycache__/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

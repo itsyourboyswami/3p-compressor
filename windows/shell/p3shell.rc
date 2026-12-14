@@ -1,0 +1,28 @@
+// Resources of 3P-Shell.exe: the 3P icon (id 1, also used for .3p files and the menu entries) and version info.
+#include <winver.h>
+1 ICON "3p.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 18,48,0,0
+ PRODUCTVERSION 18,48,0,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "3P Files"
+      VALUE "LegalCopyright", "Copyright (c) 2025-2026 Pankaj KC. All rights reserved."
+      VALUE "FileDescription", "3P Compressor - Explorer integration"
+      VALUE "FileVersion", "18.48.0"
+      VALUE "ProductName", "3P Compressor"
+      VALUE "ProductVersion", "18.48.0"
+      VALUE "OriginalFilename", "3P-Shell.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

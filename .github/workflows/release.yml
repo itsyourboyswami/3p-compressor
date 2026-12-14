@@ -1,0 +1,56 @@
+name: Release
+# Push a tag like v18.48.0 to build both platforms and publish a GitHub release with the downloads.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: linux/build.sh
+      - name: Package
+        run: |
+          V=${GITHUB_REF_NAME}
+          P=3P-Compressor-$V-linux-x64
+          mkdir -p $P
+          cp linux/dist/p3cli linux/dist/libp3.a linux/dist/libp3.so.1 linux/dist/p3.h $P/
+          cp linux/install.sh linux/uninstall.sh linux/README.md LICENSE $P/
+          mkdir -p $P/dist && mv $P/p3cli $P/libp3.a $P/libp3.so.1 $P/p3.h $P/dist/
+          tar czf $P.tar.gz $P
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: '*.tar.gz' }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build (static, MSVC)
+        shell: cmd
+        run: cd windows && build.bat deploy
+      - name: Package
+        shell: pwsh
+        run: |
+          $P = "3P-Compressor-$env:GITHUB_REF_NAME-windows-x64"
+          New-Item -ItemType Directory -Force "$P/dist", "$P/shell" | Out-Null
+          Copy-Item windows/dist/*.exe "$P/dist/"
+          Copy-Item windows/shell/install.bat, windows/shell/uninstall.bat "$P/shell/"
+          Copy-Item windows/README.md, LICENSE $P/
+          Compress-Archive -Path $P -DestinationPath "$P.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: '*.zip' }
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            *.tar.gz
+            *.zip
+          generate_release_notes: true

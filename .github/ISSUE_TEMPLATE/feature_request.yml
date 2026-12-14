@@ -1,0 +1,11 @@
+name: 💡 Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: usecase
+    attributes: { label: "What are you trying to do?", description: The use case and the kind of data (photos, logs, backups...) }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: "What would help?" }

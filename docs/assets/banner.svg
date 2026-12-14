@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="3P Compressor - lossless, byte-exact compression">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#14213d"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="20" fill="url(#bg)"/>
+  <!-- data blocks shrinking: the "compression" motif -->
+  <g transform="translate(90,78)">
+    <rect x="0"   y="0"  width="46" height="144" rx="8" fill="#1e293b" stroke="#334155"/>
+    <rect x="60"  y="14" width="40" height="116" rx="8" fill="#1e3a5f" stroke="#2b5c8a"/>
+    <rect x="114" y="30" width="34" height="84"  rx="8" fill="#155e75" stroke="#22d3ee"/>
+    <rect x="162" y="46" width="28" height="52"  rx="7" fill="url(#accent)"/>
+  </g>
+  <text x="340" y="148" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="78" font-weight="700" fill="#f8fafc">3P <tspan fill="url(#accent)">Compressor</tspan></text>
+  <text x="344" y="198" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#94a3b8">Lossless · byte-exact · five speed/ratio modes · JPEG &amp; WAV models</text>
+  <text x="344" y="238" font-family="Consolas, Menlo, monospace" font-size="20" fill="#64748b">$ p3cli c photo.jpg   →   photo.jpg.3p</text>
+</svg>

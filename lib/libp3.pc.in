@@ -1,0 +1,10 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: libp3
+Description: 3P Compressor library (C API version 1)
+Version: @PROJECT_VERSION@
+Libs: -L${libdir} -lp3
+Libs.private: -lstdc++ -lpthread
+Cflags: -I${includedir}

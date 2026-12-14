@@ -1,0 +1,5 @@
+/* export only the C API (P3_1 = API version 1) */
+P3_1 {
+  global: p3_*;
+  local: *;
+};

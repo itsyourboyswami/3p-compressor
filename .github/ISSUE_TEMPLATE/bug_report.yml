@@ -1,0 +1,33 @@
+name: 🐞 Bug report
+description: Something does not work, or a file does not restore correctly
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: { label: 3P version, description: "Output of `p3cli --version`", placeholder: "18.48.0" }
+    validations: { required: true }
+  - type: dropdown
+    id: platform
+    attributes: { label: Platform, options: [Windows, Linux, macOS, Other] }
+    validations: { required: true }
+  - type: dropdown
+    id: part
+    attributes: { label: "Which part?", options: [p3cli (command line), KCP-Studio (desktop app), 3P-Shell (right-click menu), libp3 (C library), Build / CI] }
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes: { label: Mode, options: ["-z1 Turbo fastest", "-z Turbo", "-f Fast", "-z0 Balanced", "-m Max", "not relevant"] }
+  - type: checkboxes
+    id: roundtrip
+    attributes:
+      label: Data integrity
+      options:
+        - label: The restored file is NOT identical to the original (round-trip failure)
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce, description: Exact commands or code, render: shell }
+    validations: { required: true }
+  - type: textarea
+    id: output
+    attributes: { label: What happened, description: Error message and exit code }
+    validations: { required: true }
