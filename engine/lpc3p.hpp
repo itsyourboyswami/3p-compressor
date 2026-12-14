@@ -1,7 +1,7 @@
 // Copyright (c) 2025-2026 Pankaj KC. All rights reserved. Proprietary - see LICENSE.
 // lpc3p.hpp - fast lossless audio codec for 16-bit PCM (1 or 2 channels), added in v18.48.
 //
-// Used for WAV audio in Balanced mode (-z0). Built so that decoding is fast:
+// Used for 16-bit WAV audio in Fast (-f), Balanced (-z0) and Max (-m), only where it is smaller. Built so that decoding is fast:
 //   * per 4096-frame block: a stereo mode (L/R, L/S, R/S, M/S) and, per channel signal, a quantised LPC filter
 //     (order 0..32, 32-bit wrap-around integer arithmetic, so every platform decodes the same bytes), or one bit
 //     saying "same as the previous block". Filter history and scale state run on across blocks, so no warm-up
